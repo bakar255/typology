@@ -11,6 +11,7 @@ export default async function handler(
   }
 
   try {
+    
     const { category, subCategory, limit } = req.query;
 
     let where: any = {};

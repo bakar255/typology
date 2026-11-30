@@ -17,6 +17,9 @@ export interface Product {
     slug?: string;
 }
 
+export type sortOption = "relevant" | "price-asc" | "price-desc" |"rating" | "newest";
+
+
 export function extractVolume(name: string): string | null {
     const match = name.match(/\b(\d+[\.,]?\d*\s*(ml|g|cl|l|oz))\b/i);
     return match ? match[0].trim() : null;

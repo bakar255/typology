@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import ProductCard from "./ProductCard";
-import { Product } from "@/data/products";
+import { Product, SortOption } from "@/data/products";
 import { ChevronDown, Search } from "lucide-react";
 
 const categories = [
@@ -12,7 +12,7 @@ const categories = [
   { id: 5, name: "Skincare" },
 ];
 
-const sortOptions = [
+const sortOptions: SortOption = [
   { id: 1, label: "Pertinence", value: "relevant" },
   { id: 2, label: "Tarif croissant", value: "price-asc" },
   { id: 3, label: "Tarif décroissant", value: "price-desc" },
@@ -67,18 +67,24 @@ function ProductSkeleton() {
 
 export default function ProductList() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedSort, setSelectedSort] = useState("relevant");
+  const [selectedSort, setSelectedSort ] = useState<SortOption>("relevant");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortedProducts, setSortedProducts] = useState<Product[]>([]);
   const router = useRouter();
 
   useEffect(() => {
     fetchProducts(selectedCategory, selectedSort, searchTerm);
   }, [selectedCategory, selectedSort, searchTerm]);
 
-  const fetchProducts = async (category: string | null, sort: string, search: string) => {
+  useEffect(() => {
+    fetchSortedProduct(selectedSort);
+}, [products, selectedSort]);
+  
+  const fetchProducts = async (category: string | null, sort: SortOption, search: string) => {
     setLoading(true);
+  
     try {
       const params = new URLSearchParams();
       if (category) params.append("category", category);
@@ -89,6 +95,7 @@ export default function ProductList() {
       const response = await fetch(`/api/products?${params.toString()}`);
       const data = await response.json();
       setProducts(Array.isArray(data) ? data : []);
+
     } catch (error) {
       console.error("Error fetching products:", error);
       setProducts([]);
@@ -97,6 +104,29 @@ export default function ProductList() {
     }
   };
 
+  const fetchSortedProduct = (sort: SortOption) => {
+
+    const sorted = [...products];
+
+    switch(sort) {
+      case "price-asc": 
+      sorted.sort((a, b) => a.price - b.price );
+      break;
+
+      case "price-desc":
+      sorted.sort((a, b) => b.price - a.price);
+      break;
+
+      case "rating": 
+      sorted.sort((a,b) => b.rating - a.rating);
+      break;
+
+      case "relevant":
+      break;
+    }
+    setSortedProducts(sorted)
+  }
+
   const handleProductClick = (productId: number) => {
     router.push(`/product/${productId}`);
   };
@@ -104,6 +134,7 @@ export default function ProductList() {
   const handleCategorySelect = (categoryName: string) => {
     setSelectedCategory(selectedCategory === categoryName ? null : categoryName);
   };
+
 
   return (
     <div className="min-h-screen bg-white">
@@ -194,7 +225,7 @@ export default function ProductList() {
               </div>
             ) : selectedCategory && products.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {products.map((product) => (
+                {sortedProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
