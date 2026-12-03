@@ -5,31 +5,64 @@ import { getAuthUser } from '@/lib/auth';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
+const MAX_QUANTITY = 99;
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).end();
 
   const auth = getAuthUser(req);
   if (!auth) return res.status(401).json({ message: 'Non authentifié' });
 
-  const { items } = req.body as {
-    items: { name: string; price: number; quantity: number; image?: string }[];
-  };
+  // Le client n'envoie que des identifiants et des quantités :
+  // le nom et le prix sont toujours relus depuis la base.
+  const { items } = req.body as { items?: { productId: number; quantity: number }[] };
 
-  if (!items?.length) return res.status(400).json({ message: 'Panier vide' });
+  if (!Array.isArray(items) || !items.length) {
+    return res.status(400).json({ message: 'Panier vide' });
+  }
+
+  const quantities = new Map<number, number>();
+  for (const item of items) {
+    const productId = Number(item?.productId);
+    const quantity = Number(item?.quantity);
+    if (!Number.isInteger(productId) || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+      return res.status(400).json({ message: 'Article invalide dans le panier' });
+    }
+    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
+  }
 
   try {
+    const products = await prisma.product.findMany({
+      where: { id: { in: [...quantities.keys()] } },
+    });
+
+    if (products.length !== quantities.size) {
+      return res.status(400).json({ message: 'Un produit du panier est introuvable' });
+    }
+    if (products.some((p) => p.price == null || p.price <= 0)) {
+      return res.status(400).json({ message: "Un produit du panier n'a pas de prix" });
+    }
+
+    const lines = products.map((p) => ({
+      productId: p.id,
+      name: p.name,
+      price: p.price as number,
+      quantity: quantities.get(p.id)!,
+      image: p.imageUrl?.startsWith('http') ? p.imageUrl : undefined,
+    }));
+
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'http://localhost:3000';
 
-    const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = items.map((item) => ({
+    const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = lines.map((line) => ({
       price_data: {
         currency: 'eur',
         product_data: {
-          name: item.name,
-          ...(item.image ? { images: [item.image] } : {}),
+          name: line.name,
+          ...(line.image ? { images: [line.image] } : {}),
         },
-        unit_amount: Math.round(Math.max(item.price, 0.01) * 100),
+        unit_amount: Math.round(line.price * 100),
       },
-      quantity: item.quantity,
+      quantity: line.quantity,
     }));
 
     const session = await stripe.checkout.sessions.create({
@@ -46,16 +79,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       data: {
         userId: auth.userId,
         stripeSessionId: session.id,
-        amount: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+        amount: lines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0) / 100,
         currency: 'eur',
         status: 'pending',
-        items: items as any,
+        items: lines,
       },
     });
 
     return res.status(200).json({ url: session.url });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Checkout error:', error);
-    return res.status(500).json({ message: error.message });
+    return res.status(500).json({ message: 'Erreur lors de la création du paiement' });
   }
 }

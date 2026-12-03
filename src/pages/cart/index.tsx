@@ -29,10 +29,8 @@ export default function CartPage() {
         },
         body: JSON.stringify({
           items: cartItems.map((item) => ({
-            name: item.titre,
-            price: item.price,
+            productId: item.id,
             quantity: item.quantity,
-            image: item.image?.startsWith("http") ? item.image : undefined,
           })),
         }),
       });
