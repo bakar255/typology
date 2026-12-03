@@ -12,7 +12,7 @@ const categories = [
   { id: 5, name: "Skincare" },
 ];
 
-const sortOptions: SortOption = [
+const sortOptions: { id: number; label: string; value: SortOption }[] = [
   { id: 1, label: "Pertinence", value: "relevant" },
   { id: 2, label: "Tarif croissant", value: "price-asc" },
   { id: 3, label: "Tarif décroissant", value: "price-desc" },

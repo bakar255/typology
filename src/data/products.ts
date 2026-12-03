@@ -17,7 +17,7 @@ export interface Product {
     slug?: string;
 }
 
-export type sortOption = "relevant" | "price-asc" | "price-desc" |"rating" | "newest";
+export type SortOption = "relevant" | "price-asc" | "price-desc" |"rating" | "newest";
 
 
 export function extractVolume(name: string): string | null {

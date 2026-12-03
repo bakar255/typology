@@ -17,18 +17,28 @@ export default function BestSellers() {
                 fetch("/api/products?category=Skincare&limit=3"),
                 fetch("/api/products?category=Parfums&limit=3"),
             ]);
+
+            if(!skincareRes.ok || !parfumsRes.ok) {
+                setBestSellers([])
+                return;
+            } 
+
             const skincare = await skincareRes.json();
             const parfums = await parfumsRes.json();
-            
-            console.log(skincare)
-
-            const curated = [
-                ...skincare.map((p: any) => ({ ...p, isBestSeller: true })),
-                ...parfums.map((p: any) => ({ ...p, isBestSeller: true })),
-            ];
 
 
+            const safeSkinCare = Array.isArray(skincare) ? skincare : [];
+            const safeParfums = Array.isArray(parfums) ? skincare : [];
+
+            const curated = [...safeParfums, ...safeSkinCare].map((p:any) => ({
+                ...p,
+                isBestSeller: true
+            }))
+          
             setBestSellers(curated);
+
+            { bestSellers.length === 0 ? <p>Aucun produit pour le moment</p> : (bestSellers) }
+
         } catch (error) {
             console.error("Error fetching best sellers:", error);
             setBestSellers([]);

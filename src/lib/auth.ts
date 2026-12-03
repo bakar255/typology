@@ -1,7 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { NextApiRequest } from 'next';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'typology-secret-change-in-prod';
+// Lu à l'appel (et non à l'import) pour que `next build` passe sans la variable.
+function getSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET manquant : définis-le dans .env (ou sur Vercel).');
+  return secret;
+}
 
 export interface TokenPayload {
   userId: number;
@@ -9,11 +14,11 @@ export interface TokenPayload {
 }
 
 export function signToken(payload: TokenPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getSecret(), { expiresIn: '7d' });
 }
 
 export function verifyToken(token: string): TokenPayload {
-  return jwt.verify(token, JWT_SECRET) as TokenPayload;
+  return jwt.verify(token, getSecret()) as TokenPayload;
 }
 
 export function getAuthUser(req: NextApiRequest): TokenPayload | null {
