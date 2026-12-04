@@ -1,33 +1,37 @@
-import { Promo } from "./types";
-import { PromoCode } from "@prisma/client";
+import type { Promo } from "./types";
+import type { PromoCode } from "@prisma/client";
 
-
+// Transforme une ligne brute de la base en Promo propre.
+// Renvoie null si la ligne est incohérente (ex : PERCENTAGE sans pourcentage).
 export function toPromo(row: PromoCode): Promo | null {
+  // Les champs communs, préparés une seule fois
+  const base = {
+    code: row.code,
+    active: row.active,
+    expiresAt: row.expiresAt,
+    minOrderCents: row.minOrderCents,
+  };
 
-  switch (row.kind) {  
-
+  switch (row.kind) {
     case "FIXED":
-      if (row.amountCents === null) {        
-        return null;                          
-      }
-      if (row.amountCents <= 0) {             
+      if (row.amountCents === null) {
         return null;
       }
-      return { kind: "FIXED", code: row.code, amountCents: row.amountCents };  // tout va bien
+      if (row.amountCents <= 0) {
+        return null;
+      }
+      return { ...base, kind: "FIXED", amountCents: row.amountCents };
 
-     case "PERCENTAGE":
-        if(row.percent === null)  {
-         return null;
-     }
-        if (row.percent < 1 || row.percent > 100) {
-        return null
-     }
-     return {kind: "PERCENTAGE", code: row.code, percent: row.percent }
+    case "PERCENTAGE":
+      if (row.percent === null) {
+        return null;
+      }
+      if (row.percent < 1 || row.percent > 100) {
+        return null;
+      }
+      return { ...base, kind: "PERCENTAGE", percent: row.percent };
 
-     case "FREE_SHIPPING":     
- 
-     return { kind: "FREE_SHIPPING", code: row.code }
-
-    }
-
+    case "FREE_SHIPPING":
+      return { ...base, kind: "FREE_SHIPPING" };
+  }
 }

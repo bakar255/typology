@@ -1,4 +1,14 @@
-export type Promo =
+// Champs communs à tous les codes promo
+type PromoBase = {
+  code: string;
+  active: boolean;
+  expiresAt: Date | null;       // null = n'expire jamais
+  minOrderCents: number | null; // null = pas de minimum
+};
 
-{kind: "PERCENTAGE", code: string, percent: number} | { kind: "FREE_SHIPPING"; code: string } | { kind: "FIXED", code: string, amountCents: number }
-
+// Un code promo = la partie commune ET (une des 3 variantes)
+export type Promo = PromoBase & (
+  | { kind: "PERCENTAGE"; percent: number }
+  | { kind: "FIXED"; amountCents: number }
+  | { kind: "FREE_SHIPPING" }
+);
