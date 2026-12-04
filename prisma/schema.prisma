@@ -24,6 +24,27 @@ model Product {
   favorites   Favorite[]
 }
 
+model PromoCode {
+  id Int @id @default(autoincrement())
+  code String @unique
+  kind PromoKind
+  percent Int? 
+  amountCents   Int?      // ex: 500 pour 5€  (seulement si FIXED)
+  minOrderCents Int?      // panier minimum pour utiliser le code
+  maxUses       Int?      // null = illimité
+  usedCount     Int       @default(0)
+  expiresAt     DateTime?
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  orders        Order[]
+}
+
+enum PromoKind {
+  PERCENTAGE
+  FIXED
+  FREE_SHIPPING
+}
+
 model User {
   id        Int        @id @default(autoincrement())
   email     String     @unique
@@ -70,4 +91,8 @@ model Order {
   user            User     @relation(fields: [userId], references: [id])
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+  discountCents Int @default(0)
+  promoCodeId Int?
+  promoCode  PromoCode? @relation(fields: [promoCodeId], references: [id])
+  
 }
