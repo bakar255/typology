@@ -13,7 +13,7 @@ export function toPromo(row: PromoCode): Promo | null {
       if (row.amountCents <= 0) {             
         return null;
       }
-      return { kind: "FIXED", code: row.code, percent: row.amountCents };  // tout va bien
+      return { kind: "FIXED", code: row.code, amountCents: row.amountCents };  // tout va bien
 
      case "PERCENTAGE":
         if(row.percent === null)  {
@@ -25,13 +25,9 @@ export function toPromo(row: PromoCode): Promo | null {
      return {kind: "PERCENTAGE", code: row.code, percent: row.percent }
 
      case "FREE_SHIPPING":     
-     
-        if(row.code === null) {
-        return null
-     }
-     
-     return {kind: "FREE_SHIPPING", code: row.code} 
-    }
+ 
+     return { kind: "FREE_SHIPPING", code: row.code }
 
+    }
 
 }

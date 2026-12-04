@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
+    "check": "tsc --noEmit",
     "start": "next start",
     "lint": "eslint",
     "prisma:generate": "prisma generate",
