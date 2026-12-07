@@ -1,43 +1,49 @@
 import Footer from "@/components/footer";
 import Header from "@/components/navbar/header";
-import { useState } from "react";
 import { useRouter } from "next/router";
-import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuth } from "@/context/AuthContext";
+import { loginSchema, type LoginInput } from "@/lib/user/schema";
+
+const INPUT_CLASS =
+  "w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors";
+const LABEL_CLASS = "block text-xs uppercase tracking-widest text-gray-500 mb-2";
+const ERROR_CLASS = "text-sm text-red-600 mt-1";
 
 export default function Login() {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setIsLoading(true);
-
+  const onSubmit = async (values: LoginInput) => {
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(values),
       });
-
       const data = await res.json();
 
-      if (res.ok) {
-        login(data.user, data.token);
-        router.push("/");
-      } else {
-        setError(data.message || "Identifiants incorrects");
+      if (!res.ok) {
+        setError("root", { message: data.message ?? "Identifiants incorrects" });
+        return;
       }
+
+      login(data.user, data.token);
+      router.push("/");
     } catch {
-      setError("Erreur de connexion, réessayez.");
-    } finally {
-      setIsLoading(false);
+      setError("root", { message: "Erreur de connexion, réessayez." });
     }
   };
 
@@ -50,43 +56,43 @@ export default function Login() {
             Se connecter
           </h2>
 
-          <form onSubmit={handleLogin} className="flex flex-col gap-5">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
             <div>
-              <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2">
+              <label htmlFor="email" className={LABEL_CLASS}>
                 Email
               </label>
               <input
+                id="email"
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
+                {...register("email")}
+                className={INPUT_CLASS}
                 placeholder="votre@email.com"
               />
+              {errors.email && <p className={ERROR_CLASS}>{errors.email.message}</p>}
             </div>
 
             <div>
-              <label className="block text-xs uppercase tracking-widest text-gray-500 mb-2">
+              <label htmlFor="password" className={LABEL_CLASS}>
                 Mot de passe
               </label>
               <input
+                id="password"
                 type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
+                {...register("password")}
+                className={INPUT_CLASS}
                 placeholder="••••••••"
               />
+              {errors.password && <p className={ERROR_CLASS}>{errors.password.message}</p>}
             </div>
 
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {errors.root && <p className="text-sm text-red-600">{errors.root.message}</p>}
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isSubmitting}
               className="w-full bg-black text-white py-3 text-xs uppercase tracking-widest font-semibold hover:bg-gray-800 disabled:bg-gray-400 transition-colors"
             >
-              {isLoading ? "Connexion..." : "Se connecter"}
+              {isSubmitting ? "Connexion..." : "Se connecter"}
             </button>
           </form>
 
