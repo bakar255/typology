@@ -96,3 +96,11 @@ model Order {
   promoCode  PromoCode? @relation(fields: [promoCodeId], references: [id])
   
 }
+
+// Compteurs de rate limiting, partagés entre toutes les instances du serveur.
+// key = "login:ip:1.2.3.4" ou "login:email:a@b.c"
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+}

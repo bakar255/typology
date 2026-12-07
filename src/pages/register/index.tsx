@@ -3,17 +3,29 @@ import Header from "@/components/navbar/header";
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/context/AuthContext";
+import type { UserRegister, SubmitStatus } from "@/lib/user/types";
 import Link from "next/link";
 
+// En dehors du composant : créé une seule fois, pas à chaque rendu.
+const EMPTY_FORM: UserRegister = { name: "", email: "", password: "" };
+
+const router = useRouter();
+
 export default function Register() {
-  const router = useRouter();
+
   const { login } = useAuth();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState(EMPTY_FORM); // type déduit : UserRegister
   const [error, setError] = useState("");
+  const [status, setStatus] = useState<SubmitStatus>();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Un seul handler pour tous les champs : l'attribut `name` de l'input
+  // dit quel champ du formulaire mettre à jour.
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,17 +36,18 @@ export default function Register() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify(form),
       });
 
       const data = await res.json();
-
+      
       if (res.ok) {
         login(data.user, data.token);
         router.push("/");
       } else {
         setError(data.message || "Erreur lors de l'inscription");
       }
+      
     } catch {
       setError("Erreur de connexion, réessayez.");
     } finally {
@@ -58,8 +71,9 @@ export default function Register() {
               </label>
               <input
                 type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                name="name"
+                value={form.name}
+                onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
                 placeholder="Marie Dupont"
               />
@@ -72,8 +86,9 @@ export default function Register() {
               <input
                 type="email"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                name="email"
+                value={form.email}
+                onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
                 placeholder="votre@email.com"
               />
@@ -86,8 +101,9 @@ export default function Register() {
               <input
                 type="password"
                 required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                name="password"
+                value={form.password}
+                onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
                 placeholder="••••••••"
               />
