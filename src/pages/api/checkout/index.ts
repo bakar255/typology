@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import Stripe from 'stripe';
 import { prisma } from '@/lib/prisma';
 import { getAuthUser } from '@/lib/auth';
+import { resolvePromo, PROMO_ERROR_MESSAGES, type ResolvedPromo } from '@/lib/promo/resolve';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -15,10 +16,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   // Le client n'envoie que des identifiants et des quantités :
   // le nom et le prix sont toujours relus depuis la base.
-  const { items } = req.body as { items?: { productId: number; quantity: number }[] };
+  const { items, promoCode } = req.body as {
+    items?: { productId: number; quantity: number }[];
+    promoCode?: unknown;
+  };
 
   if (!Array.isArray(items) || !items.length) {
     return res.status(400).json({ message: 'Panier vide' });
+  }
+  if (promoCode !== undefined && promoCode !== null && typeof promoCode !== 'string') {
+    return res.status(400).json({ message: 'Code promo invalide' });
   }
 
   const quantities = new Map<number, number>();
@@ -51,6 +58,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       image: p.imageUrl?.startsWith('http') ? p.imageUrl : undefined,
     }));
 
+    const subtotalCents = lines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0);
+
+    // Code promo : la remise est recalculée ici avec les prix de la base,
+    // jamais reprise de l'aperçu envoyé au client.
+    let applied: ResolvedPromo | null = null;
+    if (typeof promoCode === 'string' && promoCode.trim() !== '') {
+      const result = await resolvePromo(promoCode, subtotalCents, new Date());
+      if (!result.ok) {
+        return res.status(400).json({ message: PROMO_ERROR_MESSAGES[result.error] });
+      }
+      applied = result.value;
+    }
+    const discountCents = applied?.discountCents ?? 0;
+
+    // Stripe n'accepte pas de ligne négative : la remise passe par un coupon
+    // à usage unique, du montant exact qu'on a calculé.
+    let discounts: Stripe.Checkout.SessionCreateParams.Discount[] | undefined;
+    if (applied && discountCents > 0) {
+      const coupon = await stripe.coupons.create({
+        amount_off: discountCents,
+        currency: 'eur',
+        duration: 'once',
+        max_redemptions: 1,
+        name: applied.promo.code,
+      });
+      discounts = [{ coupon: coupon.id }];
+    }
+
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'http://localhost:3000';
 
     const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = lines.map((line) => ({
@@ -68,6 +103,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items,
+      ...(discounts ? { discounts } : {}),
       mode: 'payment',
       success_url: `${baseUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/cart`,
@@ -79,10 +115,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       data: {
         userId: auth.userId,
         stripeSessionId: session.id,
-        amount: lines.reduce((sum, l) => sum + Math.round(l.price * 100) * l.quantity, 0) / 100,
+        amount: (subtotalCents - discountCents) / 100, // montant réellement payé
         currency: 'eur',
         status: 'pending',
         items: lines,
+        discountCents,
+        promoCodeId: applied?.promoCodeId ?? null,
       },
     });
 

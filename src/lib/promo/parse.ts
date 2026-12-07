@@ -10,6 +10,8 @@ export function toPromo(row: PromoCode): Promo | null {
     active: row.active,
     expiresAt: row.expiresAt,
     minOrderCents: row.minOrderCents,
+    maxUses: row.maxUses,
+    usedCount: row.usedCount,
   };
 
   switch (row.kind) {

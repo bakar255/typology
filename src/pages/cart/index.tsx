@@ -5,13 +5,49 @@ import { useAuth } from "@/context/AuthContext";
 import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function CartPage() {
   const { cartItems, removeFromCart, updateQuantity, clearCart, getTotalPrice } = useCart();
   const { isAuthenticated, token } = useAuth();
   const router = useRouter();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+
+  // Code promo : `promoInput` = ce qui est tapé, `promo` = le code accepté + sa remise (aperçu)
+  const [promoInput, setPromoInput] = useState("");
+  const [promo, setPromo] = useState<{ code: string; discountCents: number } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+  const subtotalCents = Math.round(getTotalPrice() * 100);
+
+  const applyPromo = async (code: string) => {
+    setIsApplyingPromo(true);
+    setPromoError(null);
+    try {
+      const res = await fetch("/api/promo/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotalCents }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPromo({ code: data.code, discountCents: data.discountCents });
+      } else {
+        setPromo(null);
+        setPromoError(data.error || "Code invalide");
+      }
+    } catch {
+      setPromoError("Erreur de connexion");
+    } finally {
+      setIsApplyingPromo(false);
+    }
+  };
+
+  // Si le panier change, on recalcule l'aperçu (ex : minimum plus atteint, % sur un autre montant)
+  useEffect(() => {
+    if (promo) applyPromo(promo.code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subtotalCents]);
 
   const handleCheckout = async () => {
     if (!isAuthenticated) {
@@ -32,6 +68,7 @@ export default function CartPage() {
             productId: item.id,
             quantity: item.quantity,
           })),
+          promoCode: promo?.code ?? null,
         }),
       });
 
@@ -184,10 +221,59 @@ export default function CartPage() {
                     Livraison gratuite dès 50 €
                   </p>
                 )}
+                {promo && promo.discountCents > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Remise ({promo.code})</span>
+                    <span>-{(promo.discountCents / 100).toFixed(2)} €</span>
+                  </div>
+                )}
                 <div className="border-t border-gray-200 pt-3 flex justify-between font-medium">
                   <span>Total</span>
-                  <span>{(total + shipping).toFixed(2)} €</span>
+                  <span>{(total + shipping - (promo?.discountCents ?? 0) / 100).toFixed(2)} €</span>
                 </div>
+              </div>
+
+              {/* Code promo */}
+              <div className="mb-6">
+                {promo ? (
+                  <div className="flex justify-between items-center text-sm">
+                    <span>
+                      Code <span className="font-medium">{promo.code}</span> appliqué
+                    </span>
+                    <button
+                      onClick={() => {
+                        setPromo(null);
+                        setPromoInput("");
+                      }}
+                      className="text-xs uppercase tracking-widest text-gray-400 underline hover:text-black transition-colors"
+                    >
+                      Retirer
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (promoInput.trim()) applyPromo(promoInput.trim());
+                    }}
+                    className="flex gap-2"
+                  >
+                    <input
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Code promo"
+                      className="flex-1 min-w-0 border border-gray-300 px-3 py-2 text-sm uppercase focus:border-black outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isApplyingPromo || !promoInput.trim()}
+                      className="border border-black px-4 text-xs uppercase tracking-widest hover:bg-black hover:text-white disabled:border-gray-300 disabled:text-gray-400 disabled:hover:bg-transparent transition-colors"
+                    >
+                      {isApplyingPromo ? "..." : "Appliquer"}
+                    </button>
+                  </form>
+                )}
+                {promoError && <p className="text-xs text-red-600 mt-2">{promoError}</p>}
               </div>
 
               <button

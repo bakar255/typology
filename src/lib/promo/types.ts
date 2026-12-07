@@ -4,6 +4,8 @@ type PromoBase = {
   active: boolean;
   expiresAt: Date | null;       // null = n'expire jamais
   minOrderCents: number | null; // null = pas de minimum
+  maxUses: number | null;       // null = illimité
+  usedCount: number;            // utilisations déjà faites
 };
 
 // Un code promo = la partie commune ET (une des 3 variantes)

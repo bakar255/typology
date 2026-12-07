@@ -37,10 +37,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const userId = parseInt(session.metadata?.userId || '0');
 
     try {
-      // Confirmer la commande
-      await prisma.order.update({
-        where: { stripeSessionId: session.id },
-        data: { status: 'paid' },
+      // Confirmer la commande + compter l'utilisation du code promo, en une transaction.
+      // Stripe peut renvoyer le même événement plusieurs fois : on ne passe en "paid"
+      // que si la commande était encore "pending", et on n'incrémente que dans ce cas.
+      await prisma.$transaction(async (tx) => {
+        const confirmed = await tx.order.updateMany({
+          where: { stripeSessionId: session.id, status: 'pending' },
+          data: { status: 'paid' },
+        });
+        if (confirmed.count === 0) return; // déjà traité
+
+        const order = await tx.order.findUnique({
+          where: { stripeSessionId: session.id },
+          select: { promoCodeId: true },
+        });
+        if (order?.promoCodeId != null) {
+          await tx.promoCode.update({
+            where: { id: order.promoCodeId },
+            data: { usedCount: { increment: 1 } },
+          });
+        }
       });
 
       // Vider le panier DB
