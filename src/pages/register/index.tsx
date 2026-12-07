@@ -30,7 +30,6 @@ export default function Register() {
     const handleRegister = async (e: React.FormEvent) => {
       e.preventDefault();
 
-      setIsLoading(true);
       setStatus({state: "loading"})
 
     try {
@@ -108,14 +107,14 @@ export default function Register() {
               />
             </div>
     
-            {status.state && <p>{status.state}</p>}
+            {status.state === 'error' && <p>{status.message}</p>}
 
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={status.state  === "loading" }
               className="w-full bg-black text-white py-3 text-xs uppercase tracking-widest font-semibold hover:bg-gray-800 disabled:bg-gray-400 transition-colors"
             >
-              {isLoading ? "Création..." : "Créer mon compte"}
+              {status.state === "loading" ? "Création..." : "Créer mon compte"}
             </button>
           </form>
 
