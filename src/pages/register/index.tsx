@@ -9,15 +9,15 @@ import Link from "next/link";
 // En dehors du composant : créé une seule fois, pas à chaque rendu.
 const EMPTY_FORM: UserRegister = { name: "", email: "", password: "" };
 
-const router = useRouter();
-
 export default function Register() {
+
+  const router = useRouter();
 
   const { login } = useAuth();
 
   const [form, setForm] = useState(EMPTY_FORM); // type déduit : UserRegister
-  const [error, setError] = useState("");
-  const [status, setStatus] = useState<SubmitStatus>();
+  const [status, setStatus] = useState<SubmitStatus>({state: "idle" }); // Type défaut : SubmitStatus
+
   const [isLoading, setIsLoading] = useState(false);
 
   // Un seul handler pour tous les champs : l'attribut `name` de l'input
@@ -27,12 +27,14 @@ export default function Register() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setIsLoading(true);
+    const handleRegister = async (e: React.FormEvent) => {
+      e.preventDefault();
+
+      setIsLoading(true);
+      setStatus({state: "loading"})
 
     try {
+
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,14 +47,11 @@ export default function Register() {
         login(data.user, data.token);
         router.push("/");
       } else {
-        setError(data.message || "Erreur lors de l'inscription");
+        setStatus( data.message || "Erreur lors de l'inscription");
       }
-      
-    } catch {
-      setError("Erreur de connexion, réessayez.");
-    } finally {
-      setIsLoading(false);
-    }
+      } catch {
+        setStatus({ state: "error", message: "Erreur de connexion, réessayez." });
+      }
   };
 
   return (
@@ -86,7 +85,7 @@ export default function Register() {
               <input
                 type="email"
                 required
-                name="email"
+                name="email"               
                 value={form.email}
                 onChange={handleChange}
                 className="w-full border border-gray-300 px-4 py-3 text-sm outline-none focus:border-black transition-colors"
@@ -108,8 +107,8 @@ export default function Register() {
                 placeholder="••••••••"
               />
             </div>
-
-            {error && <p className="text-sm text-red-600">{error}</p>}
+    
+            {status.state && <p>{status.state}</p>}
 
             <button
               type="submit"

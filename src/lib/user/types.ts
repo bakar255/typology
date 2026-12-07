@@ -4,6 +4,6 @@ export type UserRegister = {
   password: string;
 };
 
-export type SubmitStatus = | { state: "idle", message : "Nothing happening gang"}  
-                           | { state: "loading", message: "Chargement en cours." }  
-                           | { state:  "error", message: "Il y'a une erreur en cours"} 
+export type SubmitStatus = | { state: "idle"}  
+                           | { state: "loading"}  
+                           | { state:  "error", message: string} 
