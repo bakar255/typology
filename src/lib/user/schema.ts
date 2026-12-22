@@ -18,3 +18,13 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+// ----------------------------------------------------------------------------------
+// 
+//  --------------------                       ---------------------------
+export const updateUserSchema = z.object({
+  name: z.string().trim().min(1, "Le nom doit avoir au moins 4 charactère" ).max(30, "Le nom ne peux pas faire plus de 30 charactère").nullable(),
+  password: z.string().min(8, "8 caractères minimum"),
+}).partial().strict()
+
+export type updateUser = z.infer<typeof updateUserSchema>

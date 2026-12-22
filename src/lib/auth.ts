@@ -4,7 +4,7 @@ import { NextApiRequest } from 'next';
 // Lu à l'appel (et non à l'import) pour que `next build` passe sans la variable.
 function getSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (!secret) throw new Error('JWT_SECRET manquant : définis-le dans .env (ou sur Vercel).');
+  if (!secret) throw new Error('JWT_SECRET manquant : définis-le dans .env.');
   return secret;
 }
 
