@@ -21,21 +21,20 @@ try {
     }   
 
   const { password, ...rest } = parse.data;
-   
-  const hashed = await bcrypt.hash(password, 10);
+
+  const data = password ? {...rest, password: await bcrypt.hash(password, 10) } : {...rest}
 
   const user = await prisma.user.update({
     where: { id: auth.userId },
-    data: parse.data,
+    data: data,
     select: { id: true, email: true, name: true },
   });
 
-  res.status(200).json({
-   message: "Data changed with success"
-  })
+  res.status(200).json({ message: "Data changed with success" })
 
 } catch (error) {
-    console.error("Error");
+  res.status(500).json({ message: "Coudln't change shit, retry." })
+  console.error("Error");
 }
 
 }
