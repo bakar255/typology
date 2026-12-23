@@ -10,6 +10,8 @@ datasource db {
 model Product {
   id          Int        @id @default(autoincrement())
   externalId  String     @unique
+  shopId      Int?
+  shop        Shop?      @relation(fields: [shopId], references: [id])
   name        String
   brand       String?
   price       Float?
@@ -55,6 +57,18 @@ model User {
   favorites Favorite[]
   orders    Order[]
 }
+
+model Shop {
+  id             Int            @id @default(autoincrement())
+  bio            String?        
+  label          String?        
+  social_link    String?      
+  email          String         @unique
+  createdAt      DateTime       @default(now())
+  siret          String         @unique
+  products       Product[]
+}
+
 
 model CartItem {
   id        Int      @id @default(autoincrement())

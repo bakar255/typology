@@ -15,6 +15,7 @@ export function toPromo(row: PromoCode): Promo | null {
   };
 
   switch (row.kind) {
+    
     case "FIXED":
       if (row.amountCents === null) {
         return null;

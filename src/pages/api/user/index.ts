@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getAuthUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { JSONSchema } from 'zod/v4/core';
 import bcrypt from 'bcrypt';
 import { updateUserSchema } from '@/lib/user/schema';
 
