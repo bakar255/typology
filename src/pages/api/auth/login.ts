@@ -12,6 +12,7 @@ const EMAIL_RULE: RateLimitRule = { limit: 5, windowMs: FIFTEEN_MIN };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'POST') return res.status(405).end();
+  
 
   const { email, password } = req.body ?? {};
   if (typeof email !== 'string' || typeof password !== 'string' || !email || !password)

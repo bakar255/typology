@@ -45,5 +45,7 @@ next-env.d.ts
 # env file
 .env
 
+.projet
+
 # base SQLite locale (le projet utilise PostgreSQL)
 *.db

@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { NextApiRequest } from 'next';
+import { NextApiRequest, NextApiResponse } from 'next';
 
 // Lu à l'appel (et non à l'import) pour que `next build` passe sans la variable.
 function getSecret(): string {
@@ -15,6 +15,10 @@ export interface TokenPayload {
 
 export function signToken(payload: TokenPayload): string {
   return jwt.sign(payload, getSecret(), { expiresIn: '7d' });
+}
+
+export function setAuthCookie(res: NextApiResponse, token: string) {
+  res.setHeader('Set-Cookie', `token=${token}; HttpOnly; Secure; SameSite=Lax; Max-Age=604800; Path=/`);
 }
 
 export function verifyToken(token: string): TokenPayload {

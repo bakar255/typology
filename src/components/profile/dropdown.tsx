@@ -16,7 +16,6 @@ export default function dropdown() {
         router.push("/");
     };
 
-
     return (
         <div className="relative">
            <CircleUserIcon 

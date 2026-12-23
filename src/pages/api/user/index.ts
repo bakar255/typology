@@ -21,7 +21,7 @@ try {
 
   const { password, ...rest } = parse.data;
 
-  const data = password ? {...rest, password: await bcrypt.hash(password, 10) } : {...rest}
+  const data = password ? {...rest, password: await bcrypt.hash(password, 10) } : rest
 
   const user = await prisma.user.update({
     where: { id: auth.userId },
